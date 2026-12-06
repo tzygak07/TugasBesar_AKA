@@ -1,0 +1,27 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+
+# Dataset berukuran besar (Kaggle CSV & arsip)
+data/*.csv
+*.csv
+*.zip
+
+# Python cache & file kompilasi
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.egg-info/
+.pytest_cache/
+
+# Konfigurasi sensitif Streamlit
+.streamlit/secrets.toml
+
+# Editor & Sistem Operasi
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
