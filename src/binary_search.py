@@ -1,5 +1,5 @@
 #logic binary search
-# Binary Search versi iteratif & rekursif + pengukuran running time
+#Binary Search versi iteratif & rekursif + pengukuran running time
 import random
 import time
 
