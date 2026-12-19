@@ -1,4 +1,5 @@
 import random
+import statistics
 import time
 
 
@@ -61,32 +62,43 @@ def ukur_eksekusi(
     sub_arr: list[float],
     daftar_target: list[float],
     mode: str,
+    trial: int = 5,
 ) -> tuple[float, float]:
+    if trial <= 0:
+        raise ValueError("Nilai trial harus lebih dari 0.")
+
     high = len(sub_arr) - 1
     jumlah = len(daftar_target)
     sampel_warmup = daftar_target[: min(100, jumlah)]
+    daftar_waktu = []
     total_langkah = 0
 
     if mode == "iteratif":
         for t in sampel_warmup:
             binary_search_iteratif(sub_arr, t)
-        mulai = time.perf_counter_ns()
-        for t in daftar_target:
-            _, langkah = binary_search_iteratif(sub_arr, t)
-            total_langkah += langkah
-        selesai = time.perf_counter_ns()
+        for ke in range(trial):
+            mulai = time.perf_counter_ns()
+            for t in daftar_target:
+                _, langkah = binary_search_iteratif(sub_arr, t)
+                if ke == 0:
+                    total_langkah += langkah
+            selesai = time.perf_counter_ns()
+            daftar_waktu.append((selesai - mulai) / jumlah)
     elif mode == "rekursif":
         for t in sampel_warmup:
             binary_search_rekursif(sub_arr, t, 0, high)
-        mulai = time.perf_counter_ns()
-        for t in daftar_target:
-            _, langkah = binary_search_rekursif(sub_arr, t, 0, high)
-            total_langkah += langkah
-        selesai = time.perf_counter_ns()
+        for ke in range(trial):
+            mulai = time.perf_counter_ns()
+            for t in daftar_target:
+                _, langkah = binary_search_rekursif(sub_arr, t, 0, high)
+                if ke == 0:
+                    total_langkah += langkah
+            selesai = time.perf_counter_ns()
+            daftar_waktu.append((selesai - mulai) / jumlah)
     else:
         raise ValueError(f"Mode tidak dikenali: {mode}")
 
-    return (selesai - mulai) / jumlah, total_langkah / jumlah
+    return statistics.median(daftar_waktu), total_langkah / jumlah
 
 
 def jalankan_benchmark(
@@ -95,10 +107,15 @@ def jalankan_benchmark(
     skenario: str = "average",
     ulang: int = 10000,
     target_manual: float | None = None,
+    seed: int | None = 42,
+    trial: int = 5,
 ) -> list[dict]:
     if ulang <= 0:
         raise ValueError("Nilai ulang harus lebih dari 0.")
+    if trial <= 0:
+        raise ValueError("Nilai trial harus lebih dari 0.")
 
+    rng = random.Random(seed)
     hasil_benchmark = []
     panjang_maks = len(data_terurut)
 
@@ -114,7 +131,7 @@ def jalankan_benchmark(
             idx_iter, _ = binary_search_iteratif(sub_arr, target_manual)
             ditemukan = idx_iter != -1
         elif skenario == "average":
-            daftar_target = [random.choice(sub_arr) for _ in range(ulang)]
+            daftar_target = [rng.choice(sub_arr) for _ in range(ulang)]
             label_target = f"Acak ({ulang:,} sampel)"
             idx_iter = None
             ditemukan = True
@@ -125,8 +142,12 @@ def jalankan_benchmark(
             idx_iter, _ = binary_search_iteratif(sub_arr, target)
             ditemukan = idx_iter != -1
 
-        waktu_iter_ns, langkah_iter = ukur_eksekusi(sub_arr, daftar_target, "iteratif")
-        waktu_rek_ns, langkah_rek = ukur_eksekusi(sub_arr, daftar_target, "rekursif")
+        waktu_iter_ns, langkah_iter = ukur_eksekusi(
+            sub_arr, daftar_target, "iteratif", trial=trial
+        )
+        waktu_rek_ns, langkah_rek = ukur_eksekusi(
+            sub_arr, daftar_target, "rekursif", trial=trial
+        )
         selisih_ns = waktu_rek_ns - waktu_iter_ns
 
         if target_manual is None and skenario == "average":
