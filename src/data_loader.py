@@ -1,45 +1,36 @@
-# Cleaning data Amazon Products Dataset 2023 (Kaggle: asaniczka)
+import os
 import pandas as pd
 
-KOLOM = ["asin", "title", "price", "stars", "reviews"]  # nama, harga, rating, jumlah ulasan
+
+def muat_dan_bersihkan_data(
+    path_produk: str = "data/amazon_products.csv",
+) -> pd.DataFrame:
+    if not os.path.exists(path_produk):
+        raise FileNotFoundError(f"File dataset tidak ditemukan di: {path_produk}")
+
+    df = pd.read_csv(path_produk, usecols=["title", "price"])
+    df["price"] = pd.to_numeric(df["price"], errors="coerce")
+    df = df.dropna(subset=["title", "price"])
+    df = df[df["price"] > 0].copy().reset_index(drop=True)
+    return df
 
 
-def load_clean(path="data/amazon_products.csv"):
-    """Baca CSV lalu bersihkan: hanya kolom yang dipakai, tanpa data kosong/rusak/duplikat."""
-    df = pd.read_csv(path, usecols=KOLOM)
+def siapkan_data_terurut(
+    df: pd.DataFrame, kolom: str = "price"
+) -> tuple[pd.DataFrame, list[float]]:
+    if kolom not in df.columns:
+        raise ValueError(f"Kolom '{kolom}' tidak ditemukan di dataset.")
 
-    # Paksa kolom angka jadi numerik; nilai yang tidak valid jadi NaN lalu dibuang
-    for kol in ["price", "stars", "reviews"]:
-        df[kol] = pd.to_numeric(df[kol], errors="coerce")
-    df["title"] = df["title"].str.strip()
-    df = df.dropna()
-
-    df = df[
-        (df["title"] != "")
-        & (df["price"] > 0)              # harga 0 = produk tanpa harga, tidak bisa dicari
-        & df["stars"].between(0, 5)
-        & (df["reviews"] >= 0)
-    ]
-    df = df.drop_duplicates(subset="asin")  # asin = ID unik produk Amazon
-    df["reviews"] = df["reviews"].astype(int)
-    return df.reset_index(drop=True)
-
-
-def get_sorted(df, key="price", n=None, seed=42):
-    """Ambil n produk acak (input size), lalu urutkan berdasarkan key. Syarat wajib binary search."""
-    if key not in ("price", "stars"):
-        raise ValueError("key harus 'price' atau 'stars'")
-    if n is not None:
-        df = df.sample(n=min(n, len(df)), random_state=seed)
-    return df.sort_values(key, kind="mergesort").reset_index(drop=True)
+    df_urut = df.sort_values(by=kolom, ascending=True, kind="mergesort").reset_index(
+        drop=True
+    )
+    array_nilai = df_urut[kolom].tolist()
+    return df_urut, array_nilai
 
 
 if __name__ == "__main__":
-    import sys
+    df_bersih = muat_dan_bersihkan_data()
+    print(f"Total data bersih: {len(df_bersih):,} baris")
 
-    df = load_clean(sys.argv[1] if len(sys.argv) > 1 else "data/amazon_products.csv")
-    assert df.notna().all().all() and (df["price"] > 0).all()
-    s = get_sorted(df, "price", n=1000)
-    assert s["price"].is_monotonic_increasing
-    print(f"{len(df):,} produk setelah cleaning")
-    print(s.head())
+    _, arr_harga = siapkan_data_terurut(df_bersih, kolom="price")
+    print(f"Rentang harga: ${arr_harga[0]:.2f} - ${arr_harga[-1]:.2f}")
