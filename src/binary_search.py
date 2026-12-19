@@ -1,7 +1,5 @@
-#logic binary search
 import random
 import time
-from typing import Callable
 
 
 def binary_search_iteratif(arr: list[float], target: float) -> tuple[int, int]:
@@ -44,26 +42,51 @@ def binary_search_rekursif(
         return binary_search_rekursif(arr, target, low, mid - 1, langkah)
 
 
-def ukur_waktu(fungsi: Callable, ulang: int = 10000) -> float:
-    mulai = time.perf_counter_ns()
-    for _ in range(ulang):
-        fungsi()
-    selesai = time.perf_counter_ns()
-
-    return (selesai - mulai) / ulang
-
-
 def ambil_target_skenario(arr: list[float], skenario: str) -> float:
     if not arr:
         return -1.0
 
     if skenario == "best":
-        mid = (0 + len(arr) - 1) // 2
+        mid = (len(arr) - 1) // 2
         return arr[mid]
-    elif skenario == "average":
+    if skenario == "average":
         return random.choice(arr)
-    else:
+    if skenario == "worst":
         return arr[-1] + 100.0
+
+    raise ValueError(f"Skenario tidak dikenali: {skenario}")
+
+
+def ukur_eksekusi(
+    sub_arr: list[float],
+    daftar_target: list[float],
+    mode: str,
+) -> tuple[float, float]:
+    high = len(sub_arr) - 1
+    jumlah = len(daftar_target)
+    sampel_warmup = daftar_target[: min(100, jumlah)]
+    total_langkah = 0
+
+    if mode == "iteratif":
+        for t in sampel_warmup:
+            binary_search_iteratif(sub_arr, t)
+        mulai = time.perf_counter_ns()
+        for t in daftar_target:
+            _, langkah = binary_search_iteratif(sub_arr, t)
+            total_langkah += langkah
+        selesai = time.perf_counter_ns()
+    elif mode == "rekursif":
+        for t in sampel_warmup:
+            binary_search_rekursif(sub_arr, t, 0, high)
+        mulai = time.perf_counter_ns()
+        for t in daftar_target:
+            _, langkah = binary_search_rekursif(sub_arr, t, 0, high)
+            total_langkah += langkah
+        selesai = time.perf_counter_ns()
+    else:
+        raise ValueError(f"Mode tidak dikenali: {mode}")
+
+    return (selesai - mulai) / jumlah, total_langkah / jumlah
 
 
 def jalankan_benchmark(
@@ -73,6 +96,9 @@ def jalankan_benchmark(
     ulang: int = 10000,
     target_manual: float | None = None,
 ) -> list[dict]:
+    if ulang <= 0:
+        raise ValueError("Nilai ulang harus lebih dari 0.")
+
     hasil_benchmark = []
     panjang_maks = len(data_terurut)
 
@@ -83,36 +109,43 @@ def jalankan_benchmark(
         sub_arr = data_terurut[:n]
 
         if target_manual is not None:
-            target = target_manual
+            daftar_target = [target_manual] * ulang
+            label_target: float | str = round(target_manual, 2)
+            idx_iter, _ = binary_search_iteratif(sub_arr, target_manual)
+            ditemukan = idx_iter != -1
+        elif skenario == "average":
+            daftar_target = [random.choice(sub_arr) for _ in range(ulang)]
+            label_target = f"Acak ({ulang:,} sampel)"
+            idx_iter = None
+            ditemukan = True
         else:
             target = ambil_target_skenario(sub_arr, skenario)
+            daftar_target = [target] * ulang
+            label_target = round(target, 2)
+            idx_iter, _ = binary_search_iteratif(sub_arr, target)
+            ditemukan = idx_iter != -1
 
-        idx_iter, langkah_iter = binary_search_iteratif(sub_arr, target)
-        idx_rek, langkah_rek = binary_search_rekursif(
-            sub_arr, target, 0, len(sub_arr) - 1
-        )
-
-        waktu_iter_ns = ukur_waktu(
-            lambda: binary_search_iteratif(sub_arr, target),
-            ulang=ulang,
-        )
-        waktu_rek_ns = ukur_waktu(
-            lambda: binary_search_rekursif(sub_arr, target, 0, len(sub_arr) - 1),
-            ulang=ulang,
-        )
-
+        waktu_iter_ns, langkah_iter = ukur_eksekusi(sub_arr, daftar_target, "iteratif")
+        waktu_rek_ns, langkah_rek = ukur_eksekusi(sub_arr, daftar_target, "rekursif")
         selisih_ns = waktu_rek_ns - waktu_iter_ns
+
+        if target_manual is None and skenario == "average":
+            jml_langkah_iter: float | int = round(langkah_iter, 2)
+            jml_langkah_rek: float | int = round(langkah_rek, 2)
+        else:
+            jml_langkah_iter = int(round(langkah_iter))
+            jml_langkah_rek = int(round(langkah_rek))
 
         hasil_benchmark.append(
             {
                 "n": n,
-                "target": target,
+                "target": label_target,
                 "indeks": idx_iter,
-                "ditemukan": idx_iter != -1,
+                "ditemukan": ditemukan,
                 "waktu_iteratif_ns": round(waktu_iter_ns, 2),
                 "waktu_rekursif_ns": round(waktu_rek_ns, 2),
-                "jumlah_langkah": langkah_iter,
-                "langkah_rekursif": langkah_rek,
+                "jumlah_langkah": jml_langkah_iter,
+                "langkah_rekursif": jml_langkah_rek,
                 "selisih_ns": round(selisih_ns, 2),
             }
         )

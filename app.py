@@ -47,11 +47,18 @@ def buat_grafik(
             )
         )
 
+    judul_grafik = (
+        f"Perbandingan Running Time Binary Search ({label_skenario})"
+        if pilihan_algoritma == "Keduanya (Perbandingan)"
+        else f"Running Time Binary Search {pilihan_algoritma} ({label_skenario})"
+    )
+
     fig.update_layout(
-        title=f"Perbandingan Running Time Binary Search ({label_skenario})",
-        xaxis_title="Ukuran Input (n)",
+        title=judul_grafik,
+        xaxis_title="Ukuran Input (n) — Skala Logaritmik",
         yaxis_title="Running Time (nanodetik)",
         xaxis_type="log",
+        yaxis=dict(rangemode="tozero"),
         hovermode="x unified",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
         margin=dict(l=40, r=40, t=60, b=40),
@@ -124,7 +131,12 @@ if st.button("Jalankan Pengujian", type="primary"):
         )
         df_hasil = pd.DataFrame(hasil)
 
-    st.subheader(f"Tabel Perbandingan Running Time — {label_skenario}")
+    judul_tabel = (
+        f"Tabel Perbandingan Running Time — {label_skenario}"
+        if pilihan_algoritma == "Keduanya (Perbandingan)"
+        else f"Tabel Running Time ({pilihan_algoritma}) — {label_skenario}"
+    )
+    st.subheader(judul_tabel)
 
     if pilihan_algoritma == "Iteratif":
         kolom_tampil = ["n", "target", "jumlah_langkah", "waktu_iteratif_ns"]
@@ -140,16 +152,21 @@ if st.button("Jalankan Pengujian", type="primary"):
             "selisih_ns",
         ]
 
+    nama_kolom_target = "Sampel Target" if skenario == "average" else "Target Harga ($)"
+    nama_kolom_langkah = (
+        "Rata-rata Langkah" if skenario == "average" else "Jumlah Langkah"
+    )
+
     st.dataframe(
         df_hasil[kolom_tampil].rename(
             columns={
                 "n": "Ukuran Input (n)",
-                "target": "Target Harga ($)",
-                "jumlah_langkah": "Jumlah Langkah",
-                "langkah_rekursif": "Jumlah Langkah",
+                "target": nama_kolom_target,
+                "jumlah_langkah": nama_kolom_langkah,
+                "langkah_rekursif": nama_kolom_langkah,
                 "waktu_iteratif_ns": "Running Time Iteratif (ns)",
                 "waktu_rekursif_ns": "Running Time Rekursif (ns)",
-                "selisih_ns": "Selisih Waktu (ns)",
+                "selisih_ns": "Selisih Rekursif - Iteratif (ns)",
             }
         ),
         use_container_width=True,
@@ -159,3 +176,7 @@ if st.button("Jalankan Pengujian", type="primary"):
     st.subheader("Visualisasi Grafik Running Time")
     fig = buat_grafik(df_hasil, pilihan_algoritma, label_skenario)
     st.plotly_chart(fig, use_container_width=True)
+    st.caption(
+        "Catatan: Sumbu-X memakai skala logaritmik agar rentang n=1 hingga n=1.000.000 "
+        "tetap terbaca jelas, sehingga pola pertumbuhan O(log n) tampak mendekati garis lurus."
+    )
