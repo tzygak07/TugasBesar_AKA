@@ -29,7 +29,7 @@ Pengukuran waktu eksekusi (*running time*) dilakukan dalam skala **nanodetik** m
    - **Best Case:** Target berada tepat di indeks tengah ($\Omega(1)$, 1 langkah).
    - **Average Case:** Mengambil `10.000` sampel target acak dengan `seed = 42` agar hasil pengujian dapat direproduksi secara konsisten ($\Theta(\log n)$).
    - **Worst Case:** Target tidak berada di dalam dataset ($O(\log n)$, $\lfloor \log_2 n \rfloor + 1$ langkah).
-4. **Ringkasan Efisiensi & Tabel Perbandingan:** Menampilkan kartu perbandingan algoritma paling efisien, jumlah/rata-rata langkah, *running time* (ns), selisih waktu, serta tombol **Unduh hasil (CSV)**.
+4. **Ringkasan Efisiensi & Tabel Perbandingan:** Menampilkan kartu perbandingan algoritma paling efisien (dengan ambang batas **"Hampir sama" sebesar 5%**), jumlah/rata-rata langkah, *running time* (ns), selisih waktu, serta tombol **Unduh hasil (CSV)** (`running_time.csv`).
 5. **Visualisasi Grafik Interaktif:** Grafik *running time* berbasis Plotly dengan garis referensi teoritis ($\Omega(1)$ dan $c \cdot \log_2(n+1)$) serta skala sumbu-Y dimulai dari nol.
 
 ---
@@ -63,11 +63,12 @@ TugasBesar_AKA/
 ├── data/
 │   └── amazon_products.csv  # Dataset Amazon (letakkan secara lokal, tidak di-commit jika besar)
 ├── src/
+│   ├── __init__.py
 │   ├── binary_search.py     # Implementasi Binary Search iteratif, rekursif, & benchmarking
 │   └── data_loader.py       # Pemuatan, pembersihan, dan pengurutan dataset
 ├── app.py                   # Antarmuka utama Streamlit & visualisasi Plotly
 ├── requirements.txt         # Daftar dependensi Python
-└── README.md
+└── readme.md
 ```
 
 ---
@@ -76,7 +77,7 @@ TugasBesar_AKA/
 
 ### 1. Prasyarat
 - **Python 3.10+**
-- Dataset `amazon_products.csv` diletakkan di dalam folder `data/amazon_products.csv`
+- Dataset `amazon_products.csv` (memiliki kolom `title` dan `price`) diletakkan di dalam folder `data/amazon_products.csv`
 
 ### 2. Clone Repository
 ```bash
@@ -112,7 +113,10 @@ Setelah berjalan, browser akan membuka aplikasi secara otomatis di `http://local
 ### 6. Pengujian Modul Secara Terpisah *(opsional)*
 Untuk mengecek pemuatan dataset dan *benchmark* melalui terminal:
 ```bash
+# Memerlukan file data/amazon_products.csv
 python src/data_loader.py
+
+# Menggunakan data dummy bawaan (dapat dijalankan tanpa dataset CSV)
 python src/binary_search.py
 ```
 
